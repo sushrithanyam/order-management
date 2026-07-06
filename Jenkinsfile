@@ -31,12 +31,14 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                sh '''
-                mvn sonar:sonar \
-                -Dsonar.projectKey=order-management \
-                -Dsonar.host.url=http://<sonarqube-url>:9000 \
-                -Dsonar.login=<sonar-token>
-                '''
+                withSonarQubeEnv('sonar-local') {
+                    sh '''
+                    ./mvnw sonar:sonar \
+                    -Dsonar.projectKey=order-management \
+                    -Dsonar.host.url=http://host.docker.internal:9000 \
+                    -Dsonar.login=$SONAR_TOKEN
+                    '''
+                }
             }
         }
 
