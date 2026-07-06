@@ -12,20 +12,19 @@ pipeline {
 
         stage('Checkout Code') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/sushrithanyam/order-management.git'
+                git url: 'https://github.com/sushrithanyam/order-management.git', branch: 'main'
             }
         }
 
         stage('Build with Maven') {
             steps {
-                sh './mvnw clean package -DskipTests'
+                sh 'mvn clean package -DskipTests'
             }
         }
 
         stage('Run Tests') {
             steps {
-                sh './mvnw test'
+                sh 'mvnw test'
             }
         }
 
