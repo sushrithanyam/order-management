@@ -1,0 +1,80 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = "order-management"
+        ACR_NAME = "<your-acr-name>"
+        ACR_LOGIN_SERVER = "<your-acr-name>.azurecr.io"
+        IMAGE_TAG = "1.0"
+    }
+
+    stages {
+
+        stage('Checkout Code') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/<your-repo>.git'
+            }
+        }
+
+        stage('Build with Maven') {
+            steps {
+                sh './mvnw clean package -DskipTests'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh './mvnw test'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                sh '''
+                mvn sonar:sonar \
+                -Dsonar.projectKey=order-management \
+                -Dsonar.host.url=http://<sonarqube-url>:9000 \
+                -Dsonar.login=<sonar-token>
+                '''
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh "docker build -t $IMAGE_NAME:$IMAGE_TAG ."
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                sh "trivy image $IMAGE_NAME:$IMAGE_TAG"
+            }
+        }
+
+        stage('Login to ACR') {
+            steps {
+                sh "az acr login --name $ACR_NAME"
+            }
+        }
+
+        stage('Tag & Push Image to ACR') {
+            steps {
+                sh """
+                docker tag $IMAGE_NAME:$IMAGE_TAG $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+                docker push $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+                """
+            }
+        }
+
+        stage('Deploy to AKS') {
+            steps {
+                sh """
+                az aks get-credentials --resource-group <rg-name> --name <aks-name>
+                kubectl apply -f k8s/deployment.yaml
+                kubectl apply -f k8s/service.yaml
+                """
+            }
+        }
+    }
+}
