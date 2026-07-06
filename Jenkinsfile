@@ -17,6 +17,11 @@ pipeline {
         }
 
         stage('Build with Maven') {
+            agent {
+                docker {
+                    image 'maven:3.9.6-eclipse-temurin-17'
+                }
+            }
             steps {
                 sh 'mvn clean package -DskipTests'
             }
